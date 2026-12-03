@@ -143,4 +143,158 @@ Port-channel2 is down, line protocol is down (disabled)
      0 watchdog, 0 multicast, 0 pause input
      0 input packets with dribble condition detected
      Агрегированный канал Po2 не сформирован, поскольку согласование LACP с соседним коммутатором ещё не завершено. Интерфейсы Fa0/1 и Fa0/2 административно включены, но не объединены в действующий агрегированный канал. Po2 пока не готов передавать трафик.
+вопрос 4.1
+https://github.com/ruslanisakov1/2026lab5/blob/main/actor.png
+вопрос 4.2
+Почему Partner пустой? Потому что противоположная сторона ещё не настроена в LACP и не отправляет LACPDU. SW1 знает только собственные параметры Actor; информации о Partner у неё нет, поэтому соответствующие поля содержат нули. После настройки LACP на втором устройстве Partner Information заполнится полученными от него данными.
+вопрос 5.1
+Не помешает. Номер channel-group имеет только локальное значение на каждом устройстве. LACP согласует канал по System ID, Key и Port ID, которые пары обменивают в LACPDU, а не по номеру группы. Поэтому SW1 с группой 2 и SW2 с группой 1 успешно образуют канал.
+вопрос 5.2
+SW2# show etherchannel port-channel
+                Channel-group listing:
+                ----------------------
 
+Group: 1
+----------
+                Port-channels in the group:
+                ---------------------------
+
+Port-channel: Po1    (Primary Aggregator)
+------------
+
+Age of the Port-channel   = 00d:00h:02m:48s
+Logical slot/port   = 2/1       Number of ports = 2
+GC                  = 0x00000000      HotStandBy port = null
+Port state          = Port-channel 
+Protocol            =   LACP
+Port Security       = Disabled
+
+Ports in the Port-channel:
+
+Index   Load   Port     EC state        No of bits
+------+------+------+------------------+-----------
+  0     00     Fa0/1    Passive            0
+  0     00     Fa0/2    Passive            0
+Time since last port bundled:    00d:00h:02m:12s    Fa0/2
+Вопрос 6.1
+SW1#show etherchannel summary
+Flags:  D - down        P - in port-channel
+        I - stand-alone s - suspended
+        H - Hot-standby (LACP only)
+        R - Layer3      S - Layer2
+        U - in use      f - failed to allocate aggregator
+        u - unsuitable for bundling
+        w - waiting to be aggregated
+        d - default port
+
+
+Number of channel-groups in use: 3
+Number of aggregators:           3
+
+Group  Port-channel  Protocol    Ports
+------+-------------+-----------+----------------------------------------------
+
+1      Po1(SU)           -      Gig0/1(P) Gig0/2(P) 
+2      Po2(SU)           LACP   Fa0/1(P) Fa0/2(P) 
+3      Po3(SU)           PAgP   Fa0/3(P) Fa0/4(P) 
+вопрос 6.2
+SW1#show etherchannel port-channel
+                Channel-group listing:
+                ----------------------
+
+Group: 1
+----------
+                Port-channels in the group:
+                ---------------------------
+
+Port-channel: Po1
+------------
+
+Age of the Port-channel   = 00d:00h:20m:33s
+Logical slot/port   = 2/1       Number of ports = 2
+GC                  = 0x00000000      HotStandBy port = null
+Port state          = Port-channel 
+Protocol            =   PAGP
+Port Security       = Disabled
+
+Ports in the Port-channel:
+
+Index   Load   Port     EC state        No of bits
+------+------+------+------------------+-----------
+ --More-- 
+%LINK-3-UPDOWN: Interface FastEthernet0/3, changed state to down
+
+%LINEPROTO-5-UPDOWN: Line protocol on Interface FastEthernet0/3, changed state to down
+
+  0     00     Gig0/1   On                 0
+  0     00     Gig0/2   On                 0
+Time since last port bundled:    00d:00h:20m:33s    Gig0/2
+Group: 2
+----------
+                Port-channels in the group:
+                ---------------------------
+
+Port-channel: Po2    (Primary Aggregator)
+------------
+
+Age of the Port-channel   = 00d:00h:20m:33s
+Logical slot/port   = 2/2       Number of ports = 2
+GC                  = 0x00000000      HotStandBy port = null
+Port state          = Port-channel 
+Protocol            =   LACP
+Port Security       = Disabled
+
+Ports in the Port-channel:
+
+Index   Load   Port     EC state        No of bits
+------+------+------+------------------+-----------
+ --More--   0     00     Fa0/1    Active             0
+  0     00     Fa0/2    Active             0
+Time since last port bundled:    00d:00h:10m:38s    Fa0/2
+Group: 3
+----------
+                Port-channels in the group:
+                ---------------------------
+
+Port-channel: Po3
+------------
+
+Age of the Port-channel   = 00d:00h:03m:17s
+Logical slot/port   = 2/3       Number of ports = 2
+GC                  = 0x00000000      HotStandBy port = null
+Port state          = Port-channel 
+Protocol            =   PAGP
+Port Security       = Disabled
+
+Ports in the Port-channel:
+
+Index   Load   Port     EC state        No of bits
+------+------+------+------------------+-----------
+ --More-- SW1#  0     00     Fa0/3    Desirable-Sl       0
+  0     00     Fa0/4    Desirable-Sl       0
+Time since last port bundled:    00d:00h:01m:12s    Fa0/4
+вопрос 7.1
+interface Port-channel2
+!
+вопрос 7.2
+interface FastEthernet0/1
+ channel-group 2 mode active
+!
+interface FastEthernet0/2
+ channel-group 2 mode active
+!
+вопрос 8
+Настройки режима порта задаются на логическом интерфейсе Port-channel2, а не на Fa0/1 и Fa0/2. Поэтому конфигурация физических интерфейсов не изменилась. Коммутатор применяет trunk-настройки Port-channel2 ко всем портам, входящим в группу.
+вопрос 9.1
+На SW1 по умолчанию используется хеш по MAC-адресу источника SIC MAC
+вопрос 9.2
+все кадры от r1 пойдут по одному линку, а остальные линки будут не нагружены
+вопрос 10
+Я выбрал dst mac тк по умолчанию стоит sic mac поэтому большая часть трафика идет от r1 и у всех кадров один MAC адрес и поэтому хеш всегда одинаков и весь трафик идет олному линку агрегированного канала, остальные линки почти не нагружены.
+AC-адреса получателей при этом разные, ведь трафик идёт к разным узлам. Поэтому dst-mac даёт разные значения хеша, и кадры распределяются по всем линкам LAG. Заодно сохраняется отказоустойчивость: если один линк упадёт, трафик пойдёт по оставшимся.
+SW1#show etherchannel load-balance
+EtherChannel Load-Balancing Operational State (dst-mac):
+Non-IP: Destination MAC address
+  IPv4: Destination MAC address
+  IPv6: Destination MAC address
+............................................................................................................................
